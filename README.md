@@ -242,7 +242,16 @@ Son los campos que manda el `RemotePlannerClient` de trufi-core (`TrufiPlannerCo
 - `GTFS_FILE`: ruta del archivo GTFS dentro del proceso (default: `data/gtfs.zip`).
 - `TRUFIBOL_API_KEY`: clave de consulta de TrufiBol, configurada solo en el servidor. Si falta, los endpoints de TrufiBol responden 503.
 
-Con Docker Compose, proporciona `TRUFIBOL_API_KEY` en el entorno del proceso que ejecuta Compose; el servicio la transmite al contenedor. No incluyas la clave en archivos versionados ni en comandos compartidos o registros. Si se configura mediante un archivo de entorno, mantenlo fuera de Git y restringe su acceso.
+Docker Compose carga automáticamente el archivo `.env` de la raíz del proyecto. Configúralo una sola vez:
+
+```bash
+cp -n .env.example .env
+chmod 600 .env
+# Edita .env y coloca la clave después de TRUFIBOL_API_KEY=
+docker compose up -d --build
+```
+
+La clave queda en `.env` entre reinicios y reconstrucciones. Este archivo está excluido de Git y del contexto de Docker; cada servidor necesita su propia copia. Si cambias la clave, ejecuta `docker compose up -d` para recrear el contenedor con el nuevo valor. Las variables exportadas en la terminal tienen prioridad sobre `.env` en Compose. Para ejecución local con `dart run`, proporciona `TRUFIBOL_API_KEY` en el entorno del proceso: Dart no carga `.env` automáticamente.
 
 ### Consultas TrufiBol
 
