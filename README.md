@@ -240,6 +240,19 @@ Son los campos que manda el `RemotePlannerClient` de trufi-core (`TrufiPlannerCo
 
 - `PORT`: puerto del servidor (default: `8080`).
 - `GTFS_FILE`: ruta del archivo GTFS dentro del proceso (default: `data/gtfs.zip`).
+- `TRUFIBOL_API_KEY`: clave de consulta de TrufiBol, configurada solo en el servidor. Si falta, los endpoints de TrufiBol responden 503.
+
+Con Docker Compose, proporciona `TRUFIBOL_API_KEY` en el entorno del proceso que ejecuta Compose; el servicio la transmite al contenedor. No incluyas la clave en archivos versionados ni en comandos compartidos o registros. Si se configura mediante un archivo de entorno, mantenlo fuera de Git y restringe su acceso.
+
+### Consultas TrufiBol
+
+`GET /api/trufibol/departure` recibe `lat`, `lon` y, opcionalmente, `radius`, `osm` o `line_id`. `GET /api/trufibol/notices` acepta `municipio`, `department`, `lat`, `lon` y `radius_km`. Las respuestas provienen de TrufiBol; el servidor conserva `Retry-After` cuando corresponde. La aplicación debe consultar llegadas cada 15–30 segundos como mínimo y respetar ese encabezado. La clave no se envía desde la app.
+
+En llegadas, `radius` está en metros: TrufiBol limita los valores a 50–1000; si se envían `osm` y `line_id`, prevalece `osm`. En avisos, `lat` y `lon` deben enviarse juntos y `radius_km` admite valores de 1 a 100. Una lista de llegadas vacía es una respuesta válida. Los errores de autenticación del proveedor se traducen a 502 y una clave ausente a 503; los tiempos de espera responden 504.
+
+El servidor agrupa solicitudes idénticas simultáneas y conserva respuestas exitosas durante 15 segundos para llegadas y 60 segundos para avisos. Para un 429 con `Retry-After` numérico, evita repetir esa misma consulta durante el intervalo indicado. La caché es local a cada proceso y está limitada a 512 entradas; cuando se llena, las consultas nuevas se envían sin almacenar. No coordina instancias ni todos los límites globales, y consultas con coordenadas diferentes pueden contar como equivalentes para TrufiBol. Los clientes deben respetar `Retry-After`.
+
+El servidor no compara automáticamente rutas GTFS con relaciones OSM; esa correspondencia debe validarse antes de filtrar por ruta. `GET /v1/routes.csv` de TrufiBol es un catálogo público útil para esa validación; no sustituye la revisión de sentido, geometría y punto de embarque.
 
 ### Compresión y caché de la web
 

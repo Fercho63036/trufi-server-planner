@@ -41,6 +41,102 @@ const _openApiSpec = {
     {'url': '/api', 'description': 'API'},
   ],
   'paths': {
+    '/trufibol/departure': {
+      'get': {
+        'summary': 'Nearby TrufiBol departures',
+        'description':
+            'Responses come from TrufiBol. An empty lines array is valid. The API key is configured only on the server.',
+        'tags': ['TrufiBol'],
+        'parameters': [
+          {
+            'name': 'lat',
+            'in': 'query',
+            'required': true,
+            'schema': {'type': 'number'},
+          },
+          {
+            'name': 'lon',
+            'in': 'query',
+            'required': true,
+            'schema': {'type': 'number'},
+          },
+          {
+            'name': 'radius',
+            'in': 'query',
+            'description':
+                'Meters; TrufiBol clamps values to 50–1000. Omit for the exact-position mode.',
+            'schema': {'type': 'integer'},
+          },
+          {
+            'name': 'osm',
+            'in': 'query',
+            'description': 'OSM route relation; takes precedence over line_id.',
+            'schema': {'type': 'integer'},
+          },
+          {
+            'name': 'line_id',
+            'in': 'query',
+            'schema': {'type': 'integer'},
+          },
+        ],
+        'responses': {
+          '200': {'description': 'TrufiBol departures'},
+          '400': {'description': 'Invalid parameters'},
+          '404': {'description': 'OSM relation not found'},
+          '429': {'description': 'Rate limited; respect Retry-After'},
+          '502': {
+            'description': 'TrufiBol unavailable or authentication failed',
+          },
+          '503': {'description': 'TrufiBol key not configured'},
+          '504': {'description': 'TrufiBol request timed out'},
+        },
+      },
+    },
+    '/trufibol/notices': {
+      'get': {
+        'summary': 'TrufiBol transport notices',
+        'description':
+            'Send lat and lon together. Notices without a location can still be returned.',
+        'tags': ['TrufiBol'],
+        'parameters': [
+          {
+            'name': 'municipio',
+            'in': 'query',
+            'schema': {'type': 'integer'},
+          },
+          {
+            'name': 'department',
+            'in': 'query',
+            'schema': {'type': 'integer'},
+          },
+          {
+            'name': 'lat',
+            'in': 'query',
+            'schema': {'type': 'number'},
+          },
+          {
+            'name': 'lon',
+            'in': 'query',
+            'schema': {'type': 'number'},
+          },
+          {
+            'name': 'radius_km',
+            'in': 'query',
+            'schema': {'type': 'number', 'minimum': 1, 'maximum': 100},
+          },
+        ],
+        'responses': {
+          '200': {'description': 'TrufiBol notices'},
+          '400': {'description': 'Invalid parameters'},
+          '429': {'description': 'Rate limited; respect Retry-After'},
+          '502': {
+            'description': 'TrufiBol unavailable or authentication failed',
+          },
+          '503': {'description': 'TrufiBol key not configured'},
+          '504': {'description': 'TrufiBol request timed out'},
+        },
+      },
+    },
     '/health': {
       'get': {
         'summary': 'Health check',
@@ -138,9 +234,7 @@ const _openApiSpec = {
           },
         ],
         'responses': {
-          '200': {
-            'description': 'Nearby stops with distances',
-          },
+          '200': {'description': 'Nearby stops with distances'},
         },
       },
     },
@@ -183,12 +277,8 @@ const _openApiSpec = {
           },
         ],
         'responses': {
-          '200': {
-            'description': 'Route detail with geometry and stops',
-          },
-          '404': {
-            'description': 'Route not found',
-          },
+          '200': {'description': 'Route detail with geometry and stops'},
+          '404': {'description': 'Route not found'},
         },
       },
     },

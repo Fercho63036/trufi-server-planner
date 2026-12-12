@@ -14,6 +14,7 @@ import 'package:trufi_server_planner/handlers/stops.dart';
 import 'package:trufi_server_planner/handlers/routes.dart';
 import 'package:trufi_server_planner/handlers/plan.dart';
 import 'package:trufi_server_planner/handlers/docs.dart';
+import 'package:trufi_server_planner/handlers/trufibol.dart';
 
 Future<void> main() async {
   final port = int.tryParse(Platform.environment['PORT'] ?? '8080') ?? 8080;
@@ -43,8 +44,14 @@ Future<void> main() async {
     exit(1);
   }
 
+  final trufiBol = TrufiBolHandler(
+    apiKey: Platform.environment['TRUFIBOL_API_KEY'] ?? '',
+  );
+
   // API routes
   final apiRouter = Router()
+    ..get('/api/trufibol/departure', trufiBol.departure)
+    ..get('/api/trufibol/notices', trufiBol.notices)
     ..get('/api/health', healthHandler)
     ..get('/api/stops', listStopsHandler)
     ..get('/api/stops/nearby', nearbyStopsHandler)
@@ -69,11 +76,19 @@ Future<void> main() async {
   }
   final webHandler = createWebAppHandler('web');
 
-  // Cascade: API first, then static files
+  // Keep TrufiBol errors (including 404) from falling through to the SPA.
+  final fallbackHandler = Cascade().add(apiRouter.call).add(webHandler).handler;
+  Future<Response> routeRequest(Request request) async {
+    if (request.url.path.startsWith('api/trufibol/')) {
+      return apiRouter.call(request);
+    }
+    return fallbackHandler(request);
+  }
+
   final handler = Pipeline()
       .addMiddleware(logRequests())
       .addMiddleware(corsMiddleware())
-      .addHandler(Cascade().add(apiRouter.call).add(webHandler).handler);
+      .addHandler(routeRequest);
 
   final server = await shelf_io.serve(handler, '0.0.0.0', port);
   print('Server listening on http://${server.address.host}:${server.port}');

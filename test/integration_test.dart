@@ -8,6 +8,28 @@ const apiBase = '$baseUrl/api';
 
 void main() {
   group('Trufi Server Planner Integration Tests', () {
+    test(
+      'TrufiBol routes validate input and do not fall back to the web app',
+      () async {
+        final invalid = await http.get(
+          Uri.parse('$apiBase/trufibol/departure'),
+        );
+        expect(invalid.statusCode, 400);
+        expect(jsonDecode(invalid.body), isA<Map<String, dynamic>>());
+
+        final missing = await http.get(Uri.parse('$apiBase/trufibol/unknown'));
+        expect(missing.statusCode, 404);
+
+        final preflight = await http.Request(
+          'OPTIONS',
+          Uri.parse('$apiBase/trufibol/notices'),
+        ).send();
+        expect(
+          preflight.headers['access-control-expose-headers'],
+          contains('Retry-After'),
+        );
+      },
+    );
     test('Health check returns status and GTFS data', () async {
       final response = await http.get(Uri.parse('$apiBase/health'));
 
@@ -57,7 +79,9 @@ void main() {
       final lon = -66.1570;
 
       final response = await http.get(
-        Uri.parse('$apiBase/stops/nearby?lat=$lat&lon=$lon&maxResults=5&maxDistance=500'),
+        Uri.parse(
+          '$apiBase/stops/nearby?lat=$lat&lon=$lon&maxResults=5&maxDistance=500',
+        ),
       );
 
       expect(response.statusCode, 200);
@@ -148,8 +172,12 @@ void main() {
 
       print('✓ Plan route passed');
       print('  - Found ${paths.length} paths');
-      print('  - First route: ${segment['route']['shortName']} (${segment['stopCount']} stops)');
-      print('  - Walk: ${path['originWalk']}m + ${path['destinationWalk']}m = ${path['totalWalk']}m');
+      print(
+        '  - First route: ${segment['route']['shortName']} (${segment['stopCount']} stops)',
+      );
+      print(
+        '  - Walk: ${path['originWalk']}m + ${path['destinationWalk']}m = ${path['totalWalk']}m',
+      );
       print('  - Transfers: ${path['transfers']}');
     });
 

@@ -3,6 +3,8 @@ services:
     container_name: trufi-planner
     build:
       context: .
+    environment:
+      TRUFIBOL_API_KEY: ${TRUFIBOL_API_KEY:-}
     volumes:
       - ./web:/app/web
       - ./data:/app/data:ro
